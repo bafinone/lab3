@@ -1,31 +1,37 @@
 CC = gcc
-CFLAGS = -std=c11 -Wall -Wextra -Wpedantic -O2
+CFLAGS = -std=c11 -Wall -Wextra -Wpedantic -O2 -finput-charset=UTF-8 -fexec-charset=UTF-8
 
-APP_OBJECTS = main.o stack.o sort.o sequence.o storage.o
-BENCH_OBJECTS = benchmark.o sort.o sequence.o
+ifeq ($(OS),Windows_NT)
+EXE = .exe
+else
+EXE =
+endif
 
-.PHONY: all bench graph clean
+APP_OBJECTS = main.o stack.o sequence.o sort.o storage.o
+BENCH_OBJECTS = benchmark.o stack.o sequence.o sort.o
 
-all: lab3 benchmark
+all: LABA3$(EXE) benchmark$(EXE)
 
-lab3: $(APP_OBJECTS)
+LABA3$(EXE): $(APP_OBJECTS)
 	$(CC) $(CFLAGS) -o $@ $(APP_OBJECTS)
 
-benchmark: $(BENCH_OBJECTS)
+benchmark$(EXE): $(BENCH_OBJECTS)
 	$(CC) $(CFLAGS) -o $@ $(BENCH_OBJECTS)
 
-main.o: main.c stack.h sort.h sequence.h storage.h
+main.o: main.c stack.h sequence.h sort.h storage.h
 stack.o: stack.c stack.h
+sequence.o: sequence.c sequence.h stack.h
 sort.o: sort.c sort.h
-sequence.o: sequence.c sequence.h
 storage.o: storage.c storage.h
 benchmark.o: benchmark.c sequence.h sort.h
 
-bench: benchmark
-	./benchmark
+bench: benchmark$(EXE)
+	.\benchmark$(EXE)
 
 graph: bench
 	py -3 plot_benchmark.py
 
 clean:
-	rm -f lab3 benchmark *.o benchmark.csv benchmark.png
+	cmd /C "del /Q *.o LABA3.exe benchmark.exe benchmark.csv benchmark.png 2>NUL"
+
+.PHONY: all bench graph clean

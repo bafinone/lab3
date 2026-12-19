@@ -1,45 +1,42 @@
 import csv
-from pathlib import Path
-
 import matplotlib.pyplot as plt
 
+sizes = []
+insertion = []
+merge = []
 
-CSV_PATH = Path("benchmark.csv")
-IMAGE_PATH = Path("benchmark.png")
+with open("benchmark.csv", "r") as file:
+    reader = csv.DictReader(file)
 
+    for row in reader:
+        sizes.append(int(row["size"]))
+        insertion.append(float(row["insertion_seconds"]))
+        merge.append(float(row["merge_seconds"]))
 
-def main():
-    if not CSV_PATH.exists():
-        raise SystemExit("Сначала запустите make bench, чтобы создать benchmark.csv")
+if len(sizes) < 6:
+    print("Недостаточно данных для построения графика.")
+    exit()
 
-    sizes = []
-    insertion_times = []
-    merge_times = []
+plt.figure(figsize=(10, 6))
 
-    with CSV_PATH.open(newline="", encoding="utf-8") as file:
-        reader = csv.DictReader(file)
-        for row in reader:
-            sizes.append(int(row["size"]))
-            insertion_times.append(float(row["insertion_seconds"]))
-            merge_times.append(float(row["merge_seconds"]))
+plt.plot(sizes, insertion, marker="o",
+         label="Прямые вставки")
 
-    if len(sizes) < 6:
-        raise SystemExit("Для графика нужно не менее шести точек")
+plt.plot(sizes, merge, marker="o",
+         label="Сортировка слиянием")
 
-    plt.figure(figsize=(9, 5.5))
-    plt.plot(sizes, insertion_times, marker="o", label="Сортировка прямыми вставками")
-    plt.plot(sizes, merge_times, marker="s", label="Сортировка слиянием")
-    plt.xlabel("Количество элементов")
-    plt.ylabel("Среднее время сортировки, с")
-    plt.title("Сравнение сортировок прямыми вставками и слиянием")
-    plt.xscale("log")
+plt.xscale("log")
+
+if all(x > 0 for x in insertion + merge):
     plt.yscale("log")
-    plt.grid(True, which="both", linestyle="--", alpha=0.5)
-    plt.legend()
-    plt.tight_layout()
-    plt.savefig(IMAGE_PATH, dpi=160)
-    print(f"График сохранён в {IMAGE_PATH}")
 
+plt.xlabel("Количество элементов")
+plt.ylabel("Время сортировки (секунды)")
 
-if __name__ == "__main__":
-    main()
+plt.title("Сравнение алгоритмов сортировки")
+
+plt.grid(True)
+plt.legend()
+
+plt.savefig("benchmark.png", dpi=200)
+plt.show()

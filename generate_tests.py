@@ -1,20 +1,21 @@
-from pathlib import Path
 import random
+import os
 
-SIZES = [100, 250, 500, 1000, 2000, 4000, 8000]
+random.seed(42)
 
+sizes = [100, 250, 500, 1000, 2000, 4000, 8000]
 
-def main():
-    tests_dir = Path("tests")
-    tests_dir.mkdir(exist_ok=True)
-    generator = random.Random(20261211)
+os.makedirs("tests", exist_ok=True)
 
-    for size in SIZES:
-        values = [generator.randint(-100000, 100000) for _ in range(size)]
-        path = tests_dir / f"data_{size}.txt"
-        path.write_text(" ".join(map(str, values)) + "\n", encoding="utf-8")
-        print(f"Создан {path}: {size} чисел")
+for size in sizes:
+    numbers = [
+        round(random.uniform(-1000, 1000), 2)
+        for i in range(size)
+    ]
 
+    filename = f"tests/data_{size}.txt"
 
-if __name__ == "__main__":
-    main()
+    with open(filename, "w", encoding="ascii") as file:
+        file.write(" ".join(map(str, numbers)))
+
+    print(f"Создан файл: {filename}")
