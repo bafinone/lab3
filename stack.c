@@ -1,101 +1,70 @@
+#include <stdlib.h>
 #include "stack.h"
 
-#include <stdlib.h>
-
-void stack_init(Stack *stack)
-{
-    stack->items = NULL;
-    stack->size = 0;
-    stack->capacity = 0;
-}
-
-static int stack_grow(Stack *stack)
-{
-    size_t new_capacity;
-    double *new_items;
-
-    if (stack->capacity > (size_t)-1 / 2) {
+int stack_push(StackNode **top, double value) {
+    StackNode *node; // указатель на узелд стека
+    node = malloc(sizeof(StackNode)); // выделение динамической памяти
+    if (node == NULL) {
         return 0;
     }
-
-    new_capacity = (stack->capacity == 0) ? 8 : stack->capacity * 2;
-    if (new_capacity > (size_t)-1 / sizeof(*new_items)) {
-        return 0;
-    }
-
-    new_items = realloc(stack->items, new_capacity * sizeof(*new_items));
-    if (new_items == NULL) {
-        return 0;
-    }
-
-    stack->items = new_items;
-    stack->capacity = new_capacity;
+    node->value = value; // записываем число
+    node->next = *top;
+    *top = node;
     return 1;
 }
 
-int stack_push(Stack *stack, double value)
-{
-    if (stack->size == stack->capacity && !stack_grow(stack)) {
+int stack_pop(StackNode **top, double *value) {
+    StackNode *temp;
+    if (*top == NULL || value == NULL) {
         return 0;
     }
-
-    stack->items[stack->size] = value;
-    stack->size++;
+    temp = *top;
+    *value = temp->value;
+    *top = temp->next;
+    free(temp);
     return 1;
 }
-
-int stack_pop(Stack *stack, double *value)
-{
-    if (stack->size == 0 || value == NULL) {
-        return 0;
+void stack_free(StackNode **top) {
+    StackNode *temp;
+    while (*top != NULL) {
+        temp = *top;
+        *top = temp->next;
+        free(temp);
     }
-
-    stack->size--;
-    *value = stack->items[stack->size];
-    return 1;
 }
 
-int stack_to_array(Stack *stack, double **array, size_t *count)
-{
+int stack_to_array(StackNode **top, double **array, size_t *count) {
+    StackNode *current;
+    size_t n=0;
     size_t i;
     double *result;
-
-    if (stack == NULL || array == NULL || count == NULL) {
+    if (top == NULL || array == NULL || count == NULL) {
         return 0;
     }
-
     *array = NULL;
-    *count = stack->size;
-
-    if (stack->size == 0) {
+    *count = 0;
+    current = *top;
+    while (current != NULL) {
+        n++;
+        current = current->next;
+    }
+    if (n == 0) {
         return 1;
     }
-
-    result = malloc(stack->size * sizeof(*result));
+    if (n>(size_t)-1 / sizeof(double)) {
+        return 0;
+    }
+    result = malloc(sizeof(double) * n);
     if (result == NULL) {
         return 0;
     }
-
-    /* Стек извлекается с конца, поэтому заполняем массив справа налево. */
-    for (i = stack->size; i > 0; i--) {
-        if (!stack_pop(stack, &result[i - 1])) {
+    for (i=n; i>0; i--) {
+        if (!stack_pop(top, &result[i-1])) {
             free(result);
             return 0;
         }
     }
-
     *array = result;
+    *count = n;
     return 1;
-}
-
-void stack_free(Stack *stack)
-{
-    if (stack == NULL) {
-        return;
-    }
-
-    free(stack->items);
-    stack->items = NULL;
-    stack->size = 0;
-    stack->capacity = 0;
 }
